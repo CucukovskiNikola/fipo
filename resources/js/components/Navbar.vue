@@ -1,230 +1,147 @@
 <template>
-  <nav class="liquid-glass max-w-6xl mx-auto rounded-4xl shadow-lg">
-    <!-- Desktop Navigation -->
-    <div class="hidden md:flex items-center justify-between px-6 py-2">
-      <Link :href="route('home')">
+  <header class="border-b border-line bg-paper/90 backdrop-blur sticky top-0 z-40">
+    <nav
+      class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 md:px-6"
+      aria-label="Main"
+    >
+      <Link :href="route('home')" class="focus-ring rounded-md">
         <img
-          src="/images/logo.svg"
-          alt="Logo"
-          class="w-[150px] h-12 lg:w-[150px]"
+          src="/images/logo-dark.svg"
+          alt="findemich"
+          class="h-10 w-[120px] md:h-11 md:w-[132px]"
+          width="132"
+          height="44"
           fetchpriority="high"
         />
       </Link>
-      <!-- Menu -->
-      <div class="flex space-x-2">
-        <button
-          @click="$emit('change-section', 'overview')"
-          :class="[
-            'rounded-4xl px-5 py-2 text-sm transition-colors',
-            activeSection === 'overview'
-              ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 '
-              : 'text-[#EDEDEC] hover:border-[#19140035] border border-transparent ',
-          ]"
-        >
-          {{ trans("common.home") }}
-        </button>
-        <button
-          @click="$emit('change-section', 'whatwedo')"
-          :class="[
-            'rounded-4xl px-5 py-2 text-sm transition-colors',
-            activeSection === 'whatwedo'
-              ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 '
-              : 'text-[#EDEDEC] hover:border-[#19140035] border border-transparent ',
-          ]"
-        >
-          {{ trans("common.about") }}
-        </button>
-        <button
-          @click="$emit('change-section', 'contact')"
-          :class="[
-            'rounded-4xl px-5 py-2 text-sm transition-colors',
-            activeSection === 'contact'
-              ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 '
-              : 'text-[#EDEDEC] hover:border-[#19140035] border border-transparent ',
-          ]"
-        >
-          {{ trans("common.contact") }}
-        </button>
-      </div>
 
-      <!-- Language Switcher & Auth Links -->
-      <div class="flex items-center justify-end gap-4">
-        <LanguageSwitcher />
-        <template v-if="$page.props.auth.user">
-          <!-- If Admin -->
-          <Link
-            v-if="$page.props.auth.user.role === 'admin'"
-            :href="route('dashboard')"
-            class="block w-full text-left rounded-4xl px-4 py-3 text-sm text-[#EDEDEC] hover:bg-white/10 transition-colors"
-          >
-            {{ trans("common.dashboard") }}
-          </Link>
-        </template>
-
-        <template v-else>
-          <Link
-            :href="route('login')"
-            class="block w-full text-left rounded-4xl px-4 py-3 text-sm text-[#EDEDEC] hover:bg-white/10 transition-colors"
-          >
-            {{ trans("common.login") }}
-          </Link>
-        </template>
-      </div>
-    </div>
-
-    <!-- Mobile Navigation -->
-    <div class="md:hidden">
-      <!-- Mobile Header -->
-      <div class="flex items-center justify-between px-4 py-3">
-        <!-- Logo -->
-        <Link :href="route('home')">
-          <img
-            src="/images/logo.svg"
-            alt="Logo"
-            class="w-[150px] h-12 lg:w-[150px]"
-            fetchpriority="high"
+      <!-- Desktop -->
+      <div class="hidden items-center gap-1 md:flex">
+        <button
+          v-for="item in items"
+          :key="item.section"
+          type="button"
+          @click="$emit('change-section', item.section)"
+          class="focus-ring relative rounded-md px-3 py-2 text-sm font-medium transition-colors"
+          :class="
+            activeSection === item.section
+              ? 'text-ink'
+              : 'text-muted-ink hover:text-ink'
+          "
+          :aria-current="activeSection === item.section ? 'page' : undefined"
+        >
+          {{ item.label }}
+          <span
+            v-if="activeSection === item.section"
+            class="absolute inset-x-3 -bottom-[13px] h-[3px] rounded-full bg-street"
           />
-        </Link>
-
-        <!-- Mobile Menu Button -->
-        <button
-          aria-label="navbar"
-          @click="toggleMobileMenu"
-          class="p-2 rounded-lg text-[#EDEDEC] hover:bg-white/10 transition-colors"
-          :class="{ 'bg-white/10': isMobileMenuOpen }"
-        >
-          <svg
-            v-if="!isMobileMenuOpen"
-            class="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-          <svg
-            v-else
-            class="w-6 h-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
         </button>
       </div>
 
-      <!-- Mobile Menu Dropdown -->
-      <div
-        v-if="isMobileMenuOpen"
-        class="border-t border-white/10 px-4 py-3 space-y-3"
+      <div class="hidden items-center gap-3 md:flex">
+        <LanguageSwitcher tone="light" />
+        <Link
+          v-if="isAdmin"
+          :href="route('dashboard')"
+          class="focus-ring rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink/85"
+        >
+          {{ trans("common.dashboard") }}
+        </Link>
+        <Link
+          v-else-if="!user"
+          :href="route('login')"
+          class="focus-ring rounded-full px-3 py-2 text-sm font-medium text-muted-ink hover:text-ink"
+        >
+          {{ trans("common.login") }}
+        </Link>
+      </div>
+
+      <!-- Mobile toggle -->
+      <button
+        type="button"
+        class="focus-ring -mr-2 rounded-md p-2 text-ink md:hidden"
+        :aria-expanded="isMobileMenuOpen"
+        aria-controls="mobile-menu"
+        :aria-label="isMobileMenuOpen ? 'Close menu' : 'Open menu'"
+        @click="isMobileMenuOpen = !isMobileMenuOpen"
       >
-        <!-- Navigation Buttons -->
-        <div class="space-y-2">
-          <button
-            @click="handleMobileNavClick('overview')"
-            :class="[
-              'w-full text-left rounded-4xl px-4 py-3 text-sm transition-colors',
-              activeSection === 'overview'
-                ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white'
-                : 'text-[#EDEDEC] hover:bg-white/10',
-            ]"
-          >
-            {{ trans("common.home") }}
-          </button>
-          <button
-            @click="handleMobileNavClick('whatwedo')"
-            :class="[
-              'w-full text-left rounded-4xl px-4 py-3 text-sm transition-colors',
-              activeSection === 'whatwedo'
-                ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white'
-                : 'text-[#EDEDEC] hover:bg-white/10',
-            ]"
-          >
-            {{ trans("common.about") }}
-          </button>
-          <button
-            @click="handleMobileNavClick('contact')"
-            :class="[
-              'w-full text-left rounded-4xl px-4 py-3 text-sm transition-colors',
-              activeSection === 'contact'
-                ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white'
-                : 'text-[#EDEDEC] hover:bg-white/10',
-            ]"
-          >
-            {{ trans("common.contact") }}
-          </button>
-        </div>
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            v-if="!isMobileMenuOpen"
+            stroke-linecap="round"
+            stroke-width="2"
+            d="M4 7h16M4 12h16M4 17h16"
+          />
+          <path v-else stroke-linecap="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </nav>
 
-        <!-- Language Switcher -->
-        <div class="border-t border-white/10 pt-3 pb-3">
-          <div class="px-4">
-            <LanguageSwitcher />
-          </div>
-        </div>
-
-        <!-- Auth Links -->
-        <div class="border-t border-white/10 pt-3 space-y-2">
-          <template v-if="$page.props.auth.user">
-            <!-- If Admin -->
-            <Link
-              v-if="$page.props.auth.user.role === 'admin'"
-              :href="route('dashboard')"
-              class="inline-block rounded-4xl px-5 py-2 text-sm leading-normal text-[#EDEDEC] hover:border-[#1915014a]"
-            >
-              {{ trans("common.dashboard") }}
-            </Link>
-          </template>
-
-          <!-- If not logged in -->
-          <template v-else>
-            <Link
-              :href="route('login')"
-              class="inline-block rounded-4xl px-5 py-2 text-sm text-[#EDEDEC] bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-            >
-              {{ trans("common.login") }}
-            </Link>
-          </template>
-        </div>
+    <!-- Mobile menu -->
+    <div
+      v-if="isMobileMenuOpen"
+      id="mobile-menu"
+      class="border-t border-line bg-paper px-4 pb-4 pt-2 md:hidden"
+    >
+      <button
+        v-for="item in items"
+        :key="item.section"
+        type="button"
+        @click="handleMobileNavClick(item.section)"
+        class="focus-ring flex w-full items-center justify-between border-b border-line py-3 text-left text-base font-medium"
+        :class="activeSection === item.section ? 'text-ink' : 'text-muted-ink'"
+      >
+        {{ item.label }}
+        <span v-if="activeSection === item.section" class="h-2 w-2 rounded-full bg-street" />
+      </button>
+      <div class="flex items-center justify-between pt-4">
+        <LanguageSwitcher tone="light" />
+        <Link
+          v-if="isAdmin"
+          :href="route('dashboard')"
+          class="focus-ring rounded-full bg-ink px-4 py-2 text-sm font-medium text-white"
+        >
+          {{ trans("common.dashboard") }}
+        </Link>
+        <Link
+          v-else-if="!user"
+          :href="route('login')"
+          class="focus-ring rounded-full px-3 py-2 text-sm font-medium text-muted-ink"
+        >
+          {{ trans("common.login") }}
+        </Link>
       </div>
     </div>
-  </nav>
+  </header>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { Link } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { Link, usePage } from "@inertiajs/vue3";
 import { useTranslations } from "@/composables/useTranslations";
 import LanguageSwitcher from "@/components/LanguageSwitcher.vue";
 
-const props = defineProps({
+defineProps({
   activeSection: String,
 });
 
 const emit = defineEmits(["change-section"]);
 const { trans } = useTranslations();
+const page = usePage();
 
-// Mobile menu state
+const user = computed(() => page.props.auth?.user);
+const isAdmin = computed(() => user.value?.role === "admin");
+
+const items = computed(() => [
+  { section: "overview", label: trans("common.home") },
+  { section: "whatwedo", label: trans("common.about") },
+  { section: "contact", label: trans("common.contact") },
+]);
+
 const isMobileMenuOpen = ref(false);
 
-// Toggle mobile menu
-const toggleMobileMenu = () => {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value;
-};
-
-// Handle mobile navigation click
 const handleMobileNavClick = (section) => {
   emit("change-section", section);
-  isMobileMenuOpen.value = false; // Close menu after selection
+  isMobileMenuOpen.value = false;
 };
 </script>

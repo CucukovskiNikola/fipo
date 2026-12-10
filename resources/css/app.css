@@ -157,3 +157,101 @@
     background-color: black;
   }
 }
+
+/* ------------------------------------------------------------------
+   findemich public site (light). Tokens:
+   ink #141821 · paper #F2F4F7 · surface #FFFFFF · line #DCE1E8
+   muted #5B6474 · street blue #1C75BC (logo) · sign yellow #F9C800
+   Display: Barlow Condensed (DIN-like signage) · Body: Instrument Sans
+------------------------------------------------------------------- */
+@theme {
+  --color-ink: #141821;
+  --color-paper: #f2f4f7;
+  --color-line: #dce1e8;
+  --color-muted-ink: #5b6474;
+  --color-street: #1c75bc;
+  --color-street-dark: #155a91;
+  --color-sign: #f9c800;
+  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+}
+
+@layer components {
+  .site-light {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+
+  .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: "tnum" 0;
+  }
+
+  /* Signature: German town-entry sign (Ortsschild) used as the city picker */
+  .ortsschild {
+    position: relative;
+    background: var(--color-sign);
+    border-radius: 14px;
+    padding: 9px;
+    box-shadow:
+      inset 0 -2px 0 rgb(0 0 0 / 0.08),
+      0 28px 50px -28px rgb(20 24 33 / 0.55);
+  }
+  .ortsschild__inner {
+    border: 3px solid var(--color-ink);
+    border-radius: 8px;
+    padding: 1.1rem 1.5rem 1rem;
+    text-align: center;
+    color: var(--color-ink);
+  }
+  .ortsschild:focus-within {
+    outline: 3px solid var(--color-street);
+    outline-offset: 4px;
+  }
+  .ortsschild__posts {
+    display: flex;
+    justify-content: center;
+    gap: 38%;
+  }
+  .ortsschild__posts span {
+    width: 12px;
+    height: 72px;
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(90deg, #9aa3ae, #c9cfd6 45%, #8d96a1);
+  }
+
+  .focus-ring:focus-visible {
+    outline: 3px solid var(--color-street);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-light *,
+  .site-light *::before,
+  .site-light *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Unlayered on purpose: must beat the inline .liquid-glass in app.blade.php.
+   Older sections (contact, about, legal, cookie banner) were built for a dark
+   photo background; on the light site they sit on ink panels. */
+.site-light .liquid-glass {
+  background: var(--color-ink);
+  backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: 0 24px 48px -32px rgb(20 24 33 / 0.6);
+}
+.site-light .gradient-color {
+  background: var(--color-street);
+}
+/* "gradient" buttons in the older sections: plain street blue on the light site */
+.site-light .bg-gradient-to-r.from-blue-600 {
+  background-image: none;
+  background-color: var(--color-street);
+}
+.site-light .bg-gradient-to-r.from-blue-600:hover {
+  background-color: var(--color-street-dark);
+}

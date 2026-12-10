@@ -2,7 +2,11 @@
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
       <Button
-        class="text-white/80 hover:text-white hover:bg-white/10 border border-white/20 backdrop-blur-sm rounded-2xl px-4 py-1.5 text-sm"
+        :class="
+          tone === 'light'
+            ? 'focus-ring bg-transparent text-ink hover:bg-ink/5 border border-line rounded-full px-4 py-1.5 text-sm shadow-none'
+            : 'text-white/80 hover:text-white hover:bg-white/10 border border-white/20 backdrop-blur-sm rounded-2xl px-4 py-1.5 text-sm'
+        "
       >
         <Icon name="language" class="h-4 w-4" />
         {{ currentLanguageLabel }}
@@ -26,6 +30,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+
+defineProps<{ tone?: "light" | "dark" }>();
 import { usePage, router } from "@inertiajs/vue3";
 import Button from "@/components/ui/button/Button.vue";
 import DropdownMenu from "@/components/ui/dropdown-menu/DropdownMenu.vue";

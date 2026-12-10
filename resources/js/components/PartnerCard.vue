@@ -1,133 +1,65 @@
 <template>
-  <Card
-    class="hover:shadow-md transition overflow-hidden cursor-pointer"
-    @click="navigateToPartner"
+  <Link
+    :href="partnerUrl"
+    class="focus-ring group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_18px_40px_-28px_rgb(20_24_33/0.6)]"
   >
-    <!-- Partner Image -->
-    <div class="relative h-55 bg-gray-800 rounded-xl overflow-hidden">
+    <div class="relative aspect-[4/3] overflow-hidden bg-paper">
       <img
         v-if="displayImage"
         :src="displayImage"
         :alt="partner.title"
-        class="w-full h-full object-cover shadow-2xl rounded-xl transition-opacity duration-500"
-        loading="lazy"
+        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        :loading="isAboveFold ? 'eager' : 'lazy'"
         decoding="async"
         width="400"
-        height="220"
+        height="300"
         :fetchpriority="isAboveFold ? 'high' : 'low'"
         @error="handleImageError"
       />
-
       <div
         v-else
-        class="w-full h-full flex items-center justify-center text-gray-400"
-        aria-label="No image available"
+        class="flex h-full w-full items-center justify-center text-5xl"
         role="img"
+        :aria-label="categoryInfo.name"
       >
-        <svg
-          class="w-12 h-12"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-          />
-        </svg>
+        {{ categoryInfo.icon }}
       </div>
     </div>
 
-    <CardContent class="p-2">
-      <div class="flex items-center justify-between">
-        <span
-          class="inline-flex items-center px-3 py-1 border bg-white/10 backdrop-blur-sm border-white/20 text-white text-xs rounded-2xl"
-        >
-          <span>{{ categoryInfo.icon }}</span>
+    <div class="flex flex-1 flex-col p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-display text-xs font-semibold uppercase tracking-[0.14em] text-street">
           {{ categoryInfo.name }}
         </span>
-        <!-- Translation indicator -->
-        <div
-          v-if="isTranslatingDescription"
-          class="inline-flex items-center px-2 py-1 bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs rounded-lg"
-        >
-          <svg
-            class="animate-spin -ml-1 mr-1 h-3 w-3 text-blue-300"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              class="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              stroke-width="4"
-            ></circle>
-            <path
-              class="opacity-75"
-              fill="currentColor"
-              d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            ></path>
-          </svg>
-          Translating...
-        </div>
-      </div>
-      <div class="my-3">
-        <h1 class="font-semibold text-lg text-white line-clamp-2 min-h-14">
-          {{ partner.title }}
-        </h1>
+        <span v-if="isTranslatingDescription" class="text-xs text-muted-ink">…</span>
       </div>
 
-      <p class="text-sm text-white mb-3 line-clamp-3 min-h-16">
-        <span v-if="displayDescription || !shouldTranslate">
-          {{ displayDescription }}
-        </span>
-        <span v-else-if="isTranslatingDescription" class="animate-pulse">
-          <!-- Skeleton placeholder to prevent layout shift -->
-          <span class="block h-4 bg-white/20 rounded mb-1 w-full"></span>
-          <span class="block h-4 bg-white/20 rounded mb-1 w-4/5"></span>
-          <span class="block h-4 bg-white/20 rounded w-3/4"></span>
+      <h3 class="font-display mt-1.5 line-clamp-2 text-2xl font-bold leading-tight text-ink">
+        {{ partner.title }}
+      </h3>
+
+      <p class="mt-2 line-clamp-2 text-sm text-muted-ink">
+        <span v-if="displayDescription || !shouldTranslate">{{ displayDescription }}</span>
+        <span v-else-if="isTranslatingDescription" class="block animate-pulse space-y-1.5" aria-hidden="true">
+          <span class="block h-3.5 w-full rounded bg-paper"></span>
+          <span class="block h-3.5 w-4/5 rounded bg-paper"></span>
         </span>
       </p>
 
-      <div class="space-y-1 text-xs text-white">
-        <div class="flex items-center line-clamp-1">
-          <svg
-            class="w-6 h-6 mr-1"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-            />
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-            />
-          </svg>
-          {{ partner.city }}, {{ partner.zip_code }}
-        </div>
-      </div>
-    </CardContent>
-  </Card>
+      <p class="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium text-ink">
+        <svg class="h-4 w-4 text-muted-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657 13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+        </svg>
+        {{ partner.city }}<span v-if="partner.zip_code" class="text-muted-ink">, {{ partner.zip_code }}</span>
+      </p>
+    </div>
+  </Link>
 </template>
 
 <script setup>
 import { computed } from "vue";
-import { usePage, router } from "@inertiajs/vue3";
-import { Card, CardContent } from "@/components/ui/card";
+import { usePage, Link } from "@inertiajs/vue3";
 import { useCategories } from "@/composables/useCategories";
 import { usePartnerTranslation } from "@/composables/usePartnerTranslation";
 import { getLocalizedPartnerUrl } from "@/lib/utils";
@@ -194,25 +126,11 @@ const handleImageError = (event) => {
   event.target.style.display = "none";
 };
 
-const navigateToPartner = () => {
-  if (!props.partner.id) return;
-
-  const currentLocale = page.props.locale || "de";
-  const finalUrl = getLocalizedPartnerUrl(
+const partnerUrl = computed(() =>
+  getLocalizedPartnerUrl(
     props.partner.id,
     props.partner.title,
-    currentLocale
-  );
-  router.visit(finalUrl);
-};
+    page.props.locale || "de"
+  )
+);
 </script>
-
-<style scoped>
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-</style>

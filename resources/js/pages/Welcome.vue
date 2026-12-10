@@ -11,30 +11,35 @@
     />
   </Head>
 
-  <div class="min-h-screen text-white p-2 bg-image">
+  <div class="site-light min-h-screen">
     <Navbar :activeSection="activeSection" @change-section="changeSection" />
-    <Overview
-      v-if="activeSection === 'overview'"
-      :isActive="activeSection === 'overview'"
-      @navigate-to-contact="() => changeSection('contact')"
-    />
-    <ContactForm
-      v-if="activeSection === 'contact'"
-      :isActive="activeSection === 'contact'"
-    />
-    <WhatWeDo
-      v-if="activeSection === 'whatwedo'"
-      :isActive="activeSection === 'whatwedo'"
-    />
-    <PrivacyPolicy
-      v-if="activeSection === 'privacy'"
-      :isActive="activeSection === 'privacy'"
-    />
-    <TermsAndConditions
-      v-if="activeSection === 'terms'"
-      :isActive="activeSection === 'terms'"
-    />
-    <Footer v-if="activeSection === 'overview'" @navigate-to="changeSection" />
+    <main>
+      <Overview
+        v-if="activeSection === 'overview'"
+        :isActive="activeSection === 'overview'"
+        @navigate-to-contact="() => changeSection('contact')"
+        @navigate-to-about="() => changeSection('whatwedo')"
+      />
+      <div v-else class="px-2 py-6 text-white md:py-10">
+        <ContactForm
+          v-if="activeSection === 'contact'"
+          :isActive="activeSection === 'contact'"
+        />
+        <WhatWeDo
+          v-if="activeSection === 'whatwedo'"
+          :isActive="activeSection === 'whatwedo'"
+        />
+        <PrivacyPolicy
+          v-if="activeSection === 'privacy'"
+          :isActive="activeSection === 'privacy'"
+        />
+        <TermsAndConditions
+          v-if="activeSection === 'terms'"
+          :isActive="activeSection === 'terms'"
+        />
+      </div>
+    </main>
+    <Footer @navigate-to="changeSection" />
     <CookieConsent />
   </div>
 </template>
@@ -86,6 +91,7 @@ onMounted(() => {
 
 const changeSection = (section) => {
   activeSection.value = section;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 
   const url = new URL(window.location);
   if (section === "overview") {

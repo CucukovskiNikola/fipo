@@ -32,7 +32,7 @@
     }
     </style>
 
-    <title data-inertia>{{ config('app.name', 'findemich') }}</title>
+    <title data-inertia>findemich</title>
 
     {{-- SEO Meta Tags --}}
     @if(isset($page['props']['meta']))
@@ -107,10 +107,11 @@
 
 
 
+    @if(request()->is('dashboard*'))
     <link rel="preload" as="image" href="{{ asset('images/bg.webp') }}" type="image/webp" fetchpriority="high">
-    @unless(request()->is('dashboard*'))
-    <link rel="preload" as="image" href="{{ asset('images/logo.svg') }}" type="image/svg+xml" fetchpriority="high">
-    @endunless
+    @else
+    <link rel="preload" as="image" href="{{ asset('images/logo-dark.svg') }}" type="image/svg+xml" fetchpriority="high">
+    @endif
 
     <!-- Critical resource preloading for LCP optimization -->
     <link rel="preconnect" href="{{ url('/api/translate') }}" crossorigin>
@@ -137,6 +138,7 @@
     </style>
 
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+    <link href="https://fonts.bunny.net/css?family=barlow-condensed:600,700|instrument-sans:400,500,600&display=swap" rel="stylesheet">
 
     @routes
     @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])

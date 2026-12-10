@@ -1,324 +1,177 @@
 <template>
   <Head>
-    <title>{{ meta?.title || `findemich - ${partner.title}` }}</title>
+    <title>{{ meta?.title || `${partner.title} – findemich` }}</title>
     <meta
       name="description"
       :content="
         meta?.description ||
-        `View ${partner.title} - ${categoryInfo.name} business partner in ${partner?.city}. Contact information, services, and location details available.`
+        `${partner.title} – ${categoryInfo.name} in ${partner?.city}. Adresse, Beschreibung und Wegbeschreibung auf findemich.`
       "
     />
-    <!-- Preload critical resources -->
-    <link rel="preload" as="image" href="/images/bg.webp" />
-    <link rel="preconnect" href="/api/translate" />
-    <link
-      v-if="currentImageUrl"
-      rel="preload"
-      as="image"
-      :href="currentImageUrl"
-    />
+    <link v-if="images.length" rel="preload" as="image" :href="images[0]" />
   </Head>
 
-  <div
-    class="min-h-screen text-white p-2 bg-black"
-    style="
-      background-image: url(&quot;/images/bg.webp&quot;);
-      background-size: contain;
-      background-repeat: no-repeat;
-    "
-  >
+  <div class="site-light min-h-screen">
     <Navbar :activeSection="''" @change-section="handleNavigation" />
-    <transition
-      enter-active-class="transition ease-out duration-500"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition ease-in duration-300"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
-    >
-      <section
-        class="liquid-glass text-white max-w-6xl mx-auto rounded-4xl p-3 lg:p-8 mt-4 shadow-lg"
-      >
-        <!-- Back Button -->
-        <div class="mb-6">
-          <Button
-            @click="goBack"
-            variant="default"
-            class="!rounded-3xl bg-white/10 border border-white/10 text-white"
-            size="normal"
-          >
-            <CircumIcons
-              name="circle_chev_left"
-              size="16px"
-              color="white"
-              class="mr-2"
+
+    <main>
+      <!-- Breadcrumb -->
+      <nav class="mx-auto max-w-6xl px-4 pt-6 md:px-6" aria-label="Breadcrumb">
+        <ol class="flex flex-wrap items-center gap-2 text-sm text-muted-ink">
+          <li>
+            <Link :href="homeUrl" class="focus-ring rounded font-medium text-ink hover:text-street">
+              ← {{ trans("home.all_businesses") }}
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link :href="cityUrl" class="focus-ring rounded hover:text-ink">{{ partner.city }}</Link>
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Top: gallery + key facts -->
+      <section class="mx-auto grid max-w-6xl gap-8 px-4 pb-12 pt-6 md:px-6 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
+        <div>
+          <div class="relative aspect-[3/2] overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+            <img
+              v-if="images.length && !imageFailed"
+              :src="images[currentImageIndex]"
+              :alt="partner.title"
+              class="h-full w-full object-cover"
+              loading="eager"
+              fetchpriority="high"
+              width="900"
+              height="600"
+              @error="imageFailed = true"
             />
-            {{ trans("common.back") }}
-          </Button>
-        </div>
-
-        <div
-          class="grid grid-cols-1 lg:grid-cols-2 gap-2 bg-white/10 p-2 rounded-3xl"
-        >
-          <!-- Left Side: Images + Owner Info + Rating -->
-          <div class="space-y-6">
-            <!-- Main Image Display -->
-            <div
-              v-if="partner.images && partner.images.length > 0"
-              class="relative p-2 border border-white/10 rounded-3xl shadow-lg"
+            <div v-else class="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-ink">
+              <span class="text-6xl" aria-hidden="true">{{ categoryInfo.icon }}</span>
+              <span class="text-sm">{{ trans("home.no_photos") }}</span>
+            </div>
+            <span
+              v-if="images.length > 1"
+              class="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-xs font-medium text-white"
             >
-              <div class="aspect-video bg-gray-900 rounded-3xl overflow-hidden">
-                <img
-                  :src="currentImageUrl"
-                  :alt="partner.title"
-                  class="w-full h-full object-cover"
-                  loading="eager"
-                  fetchpriority="high"
-                  width="800"
-                  height="450"
-                  @error="handleImageError"
-                />
-              </div>
-
-              <!-- Image Navigation Thumbnails -->
-              <div v-if="partner.images.length > 1" class="mt-4">
-                <div class="flex justify-center space-x-2 mb-2">
-                  <button
-                    v-for="(image, index) in partner.images"
-                    :key="image.id"
-                    @click="currentImageIndex = index"
-                    :class="[
-                      'w-16 h-16 rounded-2xl overflow-hidden border-2 transition-all',
-                      currentImageIndex === index
-                        ? 'border-white'
-                        : 'border-gray-600 hover:border-gray-400',
-                    ]"
-                  >
-                    <img
-                      :src="getImageUrl(image.path)"
-                      :alt="`${partner.title} - Image ${index + 1}`"
-                      class="w-full h-full object-cover"
-                      loading="lazy"
-                      width="64"
-                      height="64"
-                    />
-                  </button>
-                </div>
-                <div class="text-center text-white/50 text-sm">
-                  {{ currentImageIndex + 1 }} of {{ partner.images.length }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Fallback to legacy single image -->
-            <div
-              v-else-if="partner.image"
-              class="aspect-video bg-gray-900 rounded-3xl overflow-hidden"
-            >
-              <img
-                :src="getImageUrl(partner.image)"
-                :alt="partner.title"
-                class="w-full h-full object-cover"
-                loading="eager"
-                fetchpriority="high"
-                width="800"
-                height="450"
-                @error="handleImageError"
-              />
-            </div>
-
-            <!-- No Image Placeholder -->
-            <div
-              v-else
-              class="aspect-video bg-gray-900 rounded-3xl flex items-center justify-center"
-            >
-              <div class="text-center text-gray-400">
-                <CircumIcons
-                  name="image_on"
-                  size="40px"
-                  color="currentColor"
-                  class="mb-2"
-                />
-                <p>No images available</p>
-              </div>
-            </div>
-
-            <!-- Owner & Rating Info -->
-            <div class="rounded-3xl p-3 lg:p-6 space-y-6">
-              <!-- Owner -->
-              <div
-                v-if="partner.name_of_owner"
-                class="flex items-center space-x-3"
-              >
-                <div
-                  class="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center"
-                >
-                  <CircumIcons name="user" class="text-2xl" color="white" />
-                </div>
-                <div>
-                  <p class="text-white/50">{{ trans("common.owner") }}</p>
-                  <p class="font-semibold text-xl text-white">
-                    {{ partner.name_of_owner }}
-                  </p>
-                </div>
-              </div>
-            </div>
+              {{ trans("home.photo_of", { n: String(currentImageIndex + 1), total: String(images.length) }) }}
+            </span>
           </div>
 
-          <!-- Right Side: Title, Description, Category -->
-          <div class="rounded-3xl p-3 lg:p-6 space-y-6">
-            <!-- Header -->
-            <div>
-              <h1 class="text-3xl font-bold text-white mb-4">
-                {{ partner.title }}
-                <!-- Translation indicator -->
-                <span
-                  v-if="isTranslatingDescription"
-                  class="inline-flex items-center px-2 py-1 bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs rounded-lg ml-3"
-                >
-                  <svg
-                    class="animate-spin -ml-1 mr-1 h-3 w-3 text-blue-300"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      class="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      stroke-width="4"
-                    ></circle>
-                    <path
-                      class="opacity-75"
-                      fill="currentColor"
-                      d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Translating...
-                </span>
-              </h1>
-              <div class="flex items-center space-x-4 mb-4">
-                <span
-                  class="inline-flex bg-white/10 border-white/10 border items-center px-4 py-2 rounded-full text-sm font-medium text-white"
-                >
-                  {{ categoryInfo.icon }} {{ categoryInfo.name }}
-                </span>
-              </div>
-            </div>
+          <div v-if="images.length > 1" class="mt-3 flex gap-2 overflow-x-auto pb-1">
+            <button
+              v-for="(src, index) in images"
+              :key="src"
+              type="button"
+              class="focus-ring h-16 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition"
+              :class="currentImageIndex === index ? 'ring-ink' : 'ring-transparent opacity-70 hover:opacity-100'"
+              :aria-label="trans('home.show_photo', { n: String(index + 1) })"
+              :aria-current="currentImageIndex === index ? 'true' : undefined"
+              @click="selectImage(index)"
+            >
+              <img :src="src" alt="" class="h-full w-full object-cover" loading="lazy" width="80" height="64" />
+            </button>
+          </div>
+        </div>
 
-            <!-- Description -->
-            <div class="space-y-4">
-              <h2 class="text-xl text-white">
-                {{ trans("common.about_this_business") }}:
-              </h2>
-              <div class="text-white/80 leading-relaxed text-lg min-h-[6rem]">
-                <p v-if="displayDescription || !shouldTranslate">
-                  {{ displayDescription }}
-                </p>
-                <div
-                  v-else-if="isTranslatingDescription"
-                  class="animate-pulse space-y-2"
-                >
-                  <!-- Skeleton placeholder to prevent layout shift -->
-                  <div class="h-5 bg-white/20 rounded w-full"></div>
-                  <div class="h-5 bg-white/20 rounded w-11/12"></div>
-                  <div class="h-5 bg-white/20 rounded w-4/5"></div>
-                  <div class="h-5 bg-white/20 rounded w-3/4"></div>
-                </div>
-              </div>
+        <div class="flex flex-col">
+          <p class="font-display text-sm font-semibold uppercase tracking-[0.16em] text-street">
+            <span aria-hidden="true" class="mr-1">{{ categoryInfo.icon }}</span>{{ categoryInfo.name }}
+          </p>
+          <h1 class="font-display mt-2 text-[2.6rem] font-bold uppercase leading-[0.95] text-ink md:text-[3.6rem]">
+            {{ partner.title }}
+          </h1>
+
+          <dl class="mt-6 divide-y divide-line border-y border-line">
+            <div class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-sm text-muted-ink">{{ trans("common.address") }}</dt>
+              <dd class="text-right font-medium text-ink">{{ partner.zip_code }} {{ partner.city }}</dd>
+            </div>
+            <div v-if="partner.name_of_owner" class="flex items-baseline justify-between gap-4 py-3">
+              <dt class="text-sm text-muted-ink">{{ trans("common.owner") }}</dt>
+              <dd class="text-right font-medium text-ink">{{ partner.name_of_owner }}</dd>
+            </div>
+          </dl>
+
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a
+              v-if="hasCoords"
+              :href="directionsUrl"
+              target="_blank"
+              rel="noopener"
+              class="focus-ring inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink/85"
+            >
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 11 21 3l-8 18-2-8-8-2Z" stroke-width="2" stroke-linejoin="round" />
+              </svg>
+              {{ trans("common.get_directions") }}
+            </a>
+            <a
+              v-if="hasCoords"
+              href="#standort"
+              class="focus-ring inline-flex items-center rounded-full border-2 border-ink px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+            >
+              {{ trans("home.see_on_map") }}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section class="border-t border-line bg-white">
+        <div class="mx-auto max-w-6xl px-4 py-12 md:px-6 md:py-16">
+          <h2 class="font-display text-2xl font-bold uppercase text-ink md:text-3xl">
+            {{ trans("common.about_this_business") }}
+          </h2>
+          <div class="mt-4 max-w-2xl text-lg leading-relaxed text-ink/85">
+            <p v-if="displayDescription || !shouldTranslate" class="whitespace-pre-line">{{ displayDescription }}</p>
+            <div v-else-if="isTranslatingDescription" class="animate-pulse space-y-2" aria-hidden="true">
+              <div class="h-5 w-full rounded bg-paper"></div>
+              <div class="h-5 w-11/12 rounded bg-paper"></div>
+              <div class="h-5 w-4/5 rounded bg-paper"></div>
             </div>
           </div>
         </div>
       </section>
-    </transition>
 
-    <!-- Full Width Map Section -->
-    <section
-      class="liquid-glass text-white max-w-6xl mx-auto rounded-4xl p-3 lg:p-8 mt-4 shadow-lg"
-    >
-      <div class="space-y-6">
-        <!-- Map Header -->
-        <div class="text-center">
-          <h2 class="text-2xl font-bold text-white mb-2">
-            {{ trans("common.location") }}
-          </h2>
-          <p class="text-white/70">
-            {{ trans("common.find") }} {{ partner.title }}
-            {{ trans("common.at") }} {{ partner.city }},
-            {{ partner.zip_code }}
-          </p>
-        </div>
-
-        <!-- Map Container -->
-        <div
-          class="bg-gray-900 rounded-3xl overflow-hidden"
-          style="height: 400px"
-        >
-          <div
-            ref="mapContainer"
-            id="partner-map"
-            class="w-full h-full relative"
-          >
-            <!-- Map will be rendered here by Leaflet -->
-          </div>
-        </div>
-
-        <!-- Map Info -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-            <CircumIcons
-              name="location_on"
-              size="24px"
-              color="white"
-              class="mb-2 mx-auto"
-            />
-            <p class="font-semibold text-white">
-              {{ trans("common.address") }}
-            </p>
-            <p class="text-white/70 text-sm">
-              {{ partner.city }}, {{ partner.zip_code }}
-            </p>
+      <!-- Location -->
+      <section v-if="hasCoords" id="standort" class="scroll-mt-20 border-t border-line">
+        <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:px-6 md:py-16 lg:grid-cols-[1fr_320px]">
+          <div class="h-[360px] overflow-hidden rounded-2xl ring-1 ring-line md:h-[440px]">
+            <div ref="mapContainer" class="h-full w-full"></div>
           </div>
 
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-            <CircumIcons
-              name="compass_1"
-              size="24px"
-              color="white"
-              class="mb-2 mx-auto"
-            />
-            <p class="font-semibold text-white">
-              {{ trans("common.coordinates") }}
-            </p>
-            <p class="text-white/70 text-sm">
-              {{ Number(partner.latitude)?.toFixed(4) }},
-              {{ Number(partner.longitude)?.toFixed(4) }}
-            </p>
-          </div>
-
-          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center">
-            <CircumIcons
-              name="location_arrow_1"
-              size="24px"
-              color="white"
-              class="mb-2 mx-auto"
-            />
-            <p class="font-semibold text-white">
-              {{ trans("common.get_directions") }}
-            </p>
+          <div>
+            <h2 class="font-display text-2xl font-bold uppercase text-ink md:text-3xl">
+              {{ trans("common.location") }}
+            </h2>
+            <div class="ortsschild mt-5">
+              <div class="ortsschild__inner !py-4">
+                <p class="font-display text-[2rem] font-bold leading-none">{{ partner.city }}</p>
+                <p class="font-display mt-1 text-sm font-semibold uppercase tracking-[0.18em]">
+                  {{ partner.zip_code }}
+                </p>
+              </div>
+            </div>
             <a
-              :href="`https://www.google.com/maps/dir/?api=1&destination=${Number(partner.latitude)},${Number(partner.longitude)}`"
+              :href="directionsUrl"
               target="_blank"
-              class="text-blue-400 hover:text-blue-300 text-sm underline transition-colors"
+              rel="noopener"
+              class="focus-ring mt-6 inline-flex rounded text-sm font-semibold text-street underline-offset-4 hover:underline"
             >
-              {{ trans("common.open_in_google_maps") }}
+              {{ trans("common.open_in_google_maps") }} ↗
             </a>
+            <div class="mt-8 border-t border-line pt-6">
+              <Link
+                :href="cityUrl"
+                class="focus-ring inline-flex items-center gap-2 rounded-full border-2 border-ink px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+              >
+                {{ trans("home.more_in_city", { city: partner.city }) }} →
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
 
     <Footer @navigate-to="handleNavigation" />
   </div>
@@ -326,8 +179,7 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from "vue";
-import { router, Head, usePage } from "@inertiajs/vue3";
-import Button from "@/components/ui/button/Button.vue";
+import { router, Head, Link, usePage } from "@inertiajs/vue3";
 import Navbar from "@/components/Navbar.vue";
 import Footer from "@/components/Footer.vue";
 import { useCategories } from "@/composables/useCategories";
@@ -336,28 +188,30 @@ import { usePartnerTranslation } from "@/composables/usePartnerTranslation";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-import CircumIcons from "@klarr-agency/circum-icons-vue";
-
 const props = defineProps({
   partner: Object,
   meta: Object,
 });
 
 const page = usePage();
+const { trans } = useTranslations();
+const { categories } = useCategories();
+
 const currentImageIndex = ref(0);
+const imageFailed = ref(false);
 const mapContainer = ref(null);
 let map = null;
 
-const { trans } = useTranslations();
-const { categories, getCategoryName } = useCategories();
+const locale = computed(() => page.props.locale || "de");
+const homeUrl = computed(() => (locale.value === "en" ? "/en" : "/"));
+const cityUrl = computed(
+  () => `${homeUrl.value}?city=${encodeURIComponent(props.partner.city ?? "")}`
+);
 
-// Check if translation should be enabled (Show.vue specific logic)
-const shouldTranslateShow = computed(() => {
-  const currentLocale = page.props.locale || "de";
-  return currentLocale === "en" && props.partner?.original_lang === "de";
-});
+const shouldTranslateShow = computed(
+  () => locale.value === "en" && props.partner?.original_lang === "de"
+);
 
-// Translation composable with shared logic
 const { displayDescription, shouldTranslate, isTranslatingDescription } =
   usePartnerTranslation({
     partner: props.partner,
@@ -366,178 +220,87 @@ const { displayDescription, shouldTranslate, isTranslatingDescription } =
     contextPrefix: "show",
   });
 
-// Get category icon and name (categories are already localized through Laravel)
 const categoryInfo = computed(() => {
-  const category = categories.value.find(
-    (cat) => cat.id === props.partner.category
-  );
-
-  // Categories are already localized through Laravel translations
-  const name = category ? category.name : props.partner.category;
-
-  return category ? { icon: category.icon, name } : { icon: "📍", name };
+  const category = categories.value.find((cat) => cat.id === props.partner.category);
+  if (category) return category;
+  const name = String(props.partner.category ?? "").replace(/[_-]+/g, " ");
+  return { icon: "📍", name: name.charAt(0).toUpperCase() + name.slice(1) };
 });
 
-// Get current image URL
-const currentImageUrl = computed(() => {
-  if (props.partner.images && props.partner.images.length > 0) {
-    return getImageUrl(props.partner.images[currentImageIndex.value].path);
-  }
-  return null;
+const toUrl = (path) =>
+  path.startsWith("http://") || path.startsWith("https://") ? path : `/storage/${path}`;
+
+const images = computed(() => {
+  if (props.partner.images?.length) return props.partner.images.map((img) => toUrl(img.path));
+  if (props.partner.image) return [toUrl(props.partner.image)];
+  return [];
 });
 
-// Get image URL helper
-const getImageUrl = (imagePath) => {
-  if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
-    return imagePath;
-  }
-  return `/storage/${imagePath}`;
+const selectImage = (index) => {
+  imageFailed.value = false;
+  currentImageIndex.value = index;
 };
 
-// Handle image load errors
-const handleImageError = (event) => {
-  event.target.style.display = "none";
-};
+const lat = Number(props.partner.latitude);
+const lng = Number(props.partner.longitude);
+const hasCoords = !!lat && !!lng && !isNaN(lat) && !isNaN(lng);
+const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
-// Format date
-const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString();
-};
-
-// Go back function
-const goBack = () => {
-  window.history.back();
-};
-
-// Handle navigation from navbar/footer
 const handleNavigation = (section) => {
-  // Navigate to home page with the section
-  router.visit(`/?section=${section}`);
+  router.visit(`${homeUrl.value}?section=${section}`);
 };
 
-// Initialize map
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 const initializeMap = () => {
-  const lat = Number(props.partner.latitude);
-  const lng = Number(props.partner.longitude);
+  if (!mapContainer.value || !hasCoords) return;
 
-  if (mapContainer.value && lat && lng && !isNaN(lat) && !isNaN(lng)) {
-    // Create the map
-    map = L.map(mapContainer.value).setView([lat, lng], 15);
+  map = L.map(mapContainer.value, { scrollWheelZoom: false }).setView([lat, lng], 15);
 
-    // Add OpenStreetMap tiles
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19,
-    }).addTo(map);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(map);
 
-    // Create a custom icon for the marker
-    const customIcon = L.divIcon({
-      className: "custom-marker",
-      html: `
-        <div class="flex items-center justify-center w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full border-2 border-white shadow-lg">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
-            <circle cx="12" cy="10" r="3"/>
-          </svg>
-        </div>
-      `,
-      iconSize: [40, 40],
-      iconAnchor: [20, 20],
-      popupAnchor: [0, -20],
-    });
+  const pin = L.divIcon({
+    className: "findemich-pin",
+    html: `<svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path d="M18 45s16-14.4 16-27A16 16 0 0 0 2 18c0 12.6 16 27 16 27Z" fill="#141821"/><circle cx="18" cy="18" r="6.5" fill="#F9C800"/></svg>`,
+    iconSize: [36, 46],
+    iconAnchor: [18, 45],
+    popupAnchor: [0, -40],
+  });
 
-    // Add marker with popup
-    const marker = L.marker([lat, lng], { icon: customIcon })
-      .addTo(map)
-      .bindPopup(
-        `
-        <div class="text-center p-2">
-          <h3 class="font-bold text-lg mb-2">${props.partner.title}</h3>
-          <p class="text-sm text-gray-600 mb-2">${categoryInfo.value.icon} ${categoryInfo.value.name}</p>
-          <p class="text-sm text-gray-700">${props.partner.city}, ${props.partner.zip_code}</p>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" 
-             target="_blank" 
-             class="inline-block mt-2 px-3 py-1 bg-white/10 text-white text-xs rounded-full hover:bg-white/20 transition-colors">
-            ${trans("common.get_directions")}
-          </a>
-        </div>
-      `
-      )
-      .openPopup();
-
-    // Add some styling to the map container
-    if (mapContainer.value) {
-      mapContainer.value.style.borderRadius = "24px";
-    }
-  }
+  L.marker([lat, lng], { icon: pin, title: props.partner.title, alt: props.partner.title })
+    .addTo(map)
+    .bindPopup(
+      `<strong>${escapeHtml(props.partner.title)}</strong><br>${escapeHtml(props.partner.zip_code)} ${escapeHtml(props.partner.city)}`
+    );
 };
 
-// Cleanup map on unmount
-const cleanupMap = () => {
-  if (map) {
-    map.remove();
-    map = null;
-  }
-};
-
-// Mount and unmount hooks
-onMounted(() => {
-  // Small delay to ensure DOM is ready
-  setTimeout(() => {
-    initializeMap();
-  }, 100);
-});
-
+onMounted(() => setTimeout(initializeMap, 50));
 onUnmounted(() => {
-  cleanupMap();
+  map?.remove();
+  map = null;
 });
 </script>
 
 <style scoped>
-/* Custom marker styling */
-:deep(.custom-marker) {
-  background: transparent !important;
-  border: none !important;
+:deep(.findemich-pin) {
+  background: transparent;
+  border: 0;
 }
-
-/* Map controls styling */
 :deep(.leaflet-control-zoom) {
-  border: none !important;
-  border-radius: 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
   overflow: hidden;
+  box-shadow: 0 4px 14px rgb(20 24 33 / 0.18) !important;
 }
-
 :deep(.leaflet-control-zoom a) {
-  background: rgba(255, 255, 255, 0.9) !important;
-  border: none !important;
-  color: #1a0d05 !important;
-  font-weight: bold;
+  color: #141821 !important;
 }
-
-:deep(.leaflet-control-zoom a:hover) {
-  background: rgba(255, 255, 255, 1) !important;
-}
-
-/* Attribution styling */
-:deep(.leaflet-control-attribution) {
-  background: rgba(0, 0, 0, 0.7) !important;
-  color: white !important;
-  border-radius: 8px !important;
-  font-size: 10px !important;
-}
-
-:deep(.leaflet-control-attribution a) {
-  color: #60a5fa !important;
-}
-
-/* Popup styling */
 :deep(.leaflet-popup-content-wrapper) {
-  border-radius: 12px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
-}
-
-:deep(.leaflet-popup-tip) {
-  background: white !important;
+  border-radius: 10px;
+  font-family: "Instrument Sans", system-ui, sans-serif;
 }
 </style>
