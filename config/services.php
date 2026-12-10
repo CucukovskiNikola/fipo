@@ -35,9 +35,20 @@ return [
         ],
     ],
 
+    // Translation services, tried in this order. Each is skipped when not configured.
+    'deepl' => [
+        // Free keys end in ":fx" and use api-free.deepl.com
+        'api_key' => env('DEEPL_API_KEY'),
+    ],
+
     'libretranslate' => [
         'url' => env('LIBRETRANSLATE_URL', 'https://libretranslate.com'),
-        'api_key' => env('LIBRETRANSLATE_API_KEY', null),
+        'api_key' => env('LIBRETRANSLATE_API_KEY'),
+    ],
+
+    'mymemory' => [
+        // Optional contact email raises MyMemory's free limit from 5,000 to 50,000 chars/day
+        'email' => env('MYMEMORY_EMAIL'),
     ],
 
 ];

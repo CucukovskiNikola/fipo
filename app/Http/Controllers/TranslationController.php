@@ -45,33 +45,27 @@ class TranslationController extends Controller
         }
 
         try {
-            // Try Libre Translate first if configured
-            $translatedText = $this->translateWithLibreTranslate($text, $from, $to);
-            
-            if ($translatedText && $translatedText !== $text) {
-                // Cache the successful translation
-                Cache::put($cacheKey, $translatedText, now()->addHours(24));
-                
-                return response()->json([
-                    'translatedText' => $translatedText,
-                    'service' => 'LibreTranslate'
-                ]);
+            $services = [
+                'DeepL' => fn () => $this->translateWithDeepL($text, $from, $to),
+                'LibreTranslate' => fn () => $this->translateWithLibreTranslate($text, $from, $to),
+                'MyMemory' => fn () => $this->translateWithMyMemory($text, $from, $to),
+            ];
+
+            foreach ($services as $service => $translate) {
+                $translatedText = $translate();
+
+                if ($translatedText && $translatedText !== $text) {
+                    // Descriptions rarely change: keep translations for 30 days
+                    Cache::put($cacheKey, $translatedText, now()->addDays(30));
+
+                    return response()->json([
+                        'translatedText' => $translatedText,
+                        'service' => $service,
+                    ]);
+                }
             }
 
-            // Fallback to MyMemory API
-            $translatedText = $this->translateWithMyMemory($text, $from, $to);
-            
-            if ($translatedText && $translatedText !== $text) {
-                // Cache the successful translation
-                Cache::put($cacheKey, $translatedText, now()->addHours(24));
-                
-                return response()->json([
-                    'translatedText' => $translatedText,
-                    'service' => 'MyMemory'
-                ]);
-            }
-
-            // If all services fail, return original text
+            // If all services fail, return original text (not cached, so it is retried later)
             return response()->json([
                 'translatedText' => $text,
                 'service' => 'fallback'
@@ -100,7 +94,8 @@ class TranslationController extends Controller
         $libreTranslateUrl = Config::get('services.libretranslate.url');
         $apiKey = Config::get('services.libretranslate.api_key');
         
-        if (!$libreTranslateUrl) {
+        // The public libretranslate.com instance requires a key; skip instead of failing every time
+        if (!$libreTranslateUrl || !$apiKey) {
             return null;
         }
 
@@ -158,40 +153,146 @@ class TranslationController extends Controller
     }
 
     /**
-     * Translate using MyMemory API
+     * Translate using DeepL (only when DEEPL_API_KEY is set)
      */
-    private function translateWithMyMemory(string $text, string $from, string $to): ?string
+    private function translateWithDeepL(string $text, string $from, string $to): ?string
     {
-        try {
-            $response = Http::timeout(10)->get('https://api.mymemory.translated.net/get', [
-                'q' => $text,
-                'langpair' => "{$from}|{$to}"
-            ]);
+        $apiKey = Config::get('services.deepl.api_key');
+        if (!$apiKey) {
+            return null;
+        }
 
-            if ($response->successful()) {
-                $data = $response->json();
-                
-                if (isset($data['responseData']['translatedText'])) {
-                    $translatedText = $data['responseData']['translatedText'];
-                    
-                    // Basic quality check
-                    if (!empty($translatedText) && $translatedText !== $text) {
-                        Log::info('MyMemory translation successful', [
-                            'text' => $text,
-                            'translated' => $translatedText
-                        ]);
-                        return $translatedText;
-                    }
-                }
+        $host = str_ends_with($apiKey, ':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
+        $target = strtolower($to) === 'en' ? 'EN-GB' : strtoupper($to);
+
+        try {
+            $response = Http::timeout(15)
+                ->withHeaders(['Authorization' => 'DeepL-Auth-Key ' . $apiKey])
+                ->post($host . '/v2/translate', [
+                    'text' => [$text],
+                    'source_lang' => strtoupper($from),
+                    'target_lang' => $target,
+                ]);
+
+            $translated = $response->json('translations.0.text');
+            if ($response->successful() && is_string($translated) && trim($translated) !== '') {
+                return $translated;
             }
 
+            Log::warning('DeepL translation failed', ['status' => $response->status()]);
         } catch (\Exception $e) {
-            Log::warning('MyMemory translation error', [
-                'error' => $e->getMessage()
-            ]);
+            Log::warning('DeepL translation error', ['error' => $e->getMessage()]);
         }
 
         return null;
+    }
+
+    /**
+     * Translate using the free MyMemory API.
+     * MyMemory accepts at most 500 characters per request and reports errors
+     * (quota, length) inside a 200 response, so check responseStatus and
+     * translate long text sentence by sentence.
+     */
+    private function translateWithMyMemory(string $text, string $from, string $to): ?string
+    {
+        $parts = [];
+
+        foreach ($this->chunkText($text, 450) as $chunk) {
+            if (trim($chunk) === '') {
+                $parts[] = $chunk;
+                continue;
+            }
+
+            $translated = $this->translateChunkWithMyMemory($chunk, $from, $to);
+            if ($translated === null) {
+                return null; // never return a half-translated text
+            }
+            $parts[] = $translated;
+        }
+
+        return implode('', $parts);
+    }
+
+    private function translateChunkWithMyMemory(string $chunk, string $from, string $to): ?string
+    {
+        try {
+            $params = ['q' => trim($chunk), 'langpair' => "{$from}|{$to}"];
+            if ($email = Config::get('services.mymemory.email')) {
+                $params['de'] = $email;
+            }
+
+            $response = Http::timeout(10)->get('https://api.mymemory.translated.net/get', $params);
+            $data = $response->json();
+            $translated = $data['responseData']['translatedText'] ?? null;
+            $status = (int) ($data['responseStatus'] ?? 0);
+
+            if (!$response->successful() || $status !== 200 || !is_string($translated) || trim($translated) === '') {
+                Log::warning('MyMemory translation failed', [
+                    'status' => $status,
+                    'details' => mb_substr((string) ($data['responseDetails'] ?? $translated ?? ''), 0, 200),
+                ]);
+                return null;
+            }
+
+            // Quota warnings can arrive with status 200
+            if (str_contains($translated, 'MYMEMORY WARNING') || str_contains($translated, 'QUERY LENGTH LIMIT')) {
+                Log::warning('MyMemory limit reached', ['details' => mb_substr($translated, 0, 200)]);
+                return null;
+            }
+
+            // Keep the chunk's surrounding whitespace (paragraph breaks)
+            preg_match('/^\s*/u', $chunk, $lead);
+            preg_match('/\s*$/u', $chunk, $trail);
+
+            return ($lead[0] ?? '') . html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8') . ($trail[0] ?? '');
+        } catch (\Exception $e) {
+            Log::warning('MyMemory translation error', ['error' => $e->getMessage()]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Split text into chunks of at most $max characters, preferring
+     * paragraph and sentence boundaries. Joining the chunks gives back the text.
+     */
+    private function chunkText(string $text, int $max): array
+    {
+        if (mb_strlen($text) <= $max) {
+            return [$text];
+        }
+
+        // Sentences (keeping trailing whitespace/newlines with each piece)
+        $pieces = preg_split('/(?<=[.!?…])(\s+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        $units = [];
+        for ($i = 0; $i < count($pieces); $i++) {
+            $unit = $pieces[$i];
+            if (isset($pieces[$i + 1]) && trim($pieces[$i + 1]) === '') {
+                $unit .= $pieces[++$i];
+            }
+            // A single very long sentence: hard-split on spaces
+            while (mb_strlen($unit) > $max) {
+                $cut = mb_strrpos(mb_substr($unit, 0, $max), ' ') ?: $max;
+                $units[] = mb_substr($unit, 0, $cut + 1);
+                $unit = mb_substr($unit, $cut + 1);
+            }
+            $units[] = $unit;
+        }
+
+        $chunks = [];
+        $current = '';
+        foreach ($units as $unit) {
+            if ($current !== '' && mb_strlen($current . $unit) > $max) {
+                $chunks[] = $current;
+                $current = '';
+            }
+            $current .= $unit;
+        }
+        if ($current !== '') {
+            $chunks[] = $current;
+        }
+
+        return $chunks;
     }
 
     /**
