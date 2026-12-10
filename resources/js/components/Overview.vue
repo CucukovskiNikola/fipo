@@ -165,9 +165,11 @@
 
         <div v-else class="rounded-2xl border border-dashed border-line px-6 py-14 text-center">
           <p class="font-display text-2xl font-bold uppercase text-ink">
-            {{ trans("home.no_results_title") }}
+            {{ hasActiveFilters ? trans("home.no_results_title") : trans("home.empty_title") }}
           </p>
-          <p class="mt-2 text-muted-ink">{{ trans("home.no_results_text") }}</p>
+          <p class="mt-2 text-muted-ink">
+            {{ hasActiveFilters ? trans("home.no_results_text") : trans("home.empty_text") }}
+          </p>
           <button
             v-if="hasActiveFilters"
             type="button"
@@ -175,6 +177,14 @@
             @click="resetFilters"
           >
             {{ trans("home.clear_search") }}
+          </button>
+          <button
+            v-else
+            type="button"
+            class="focus-ring mt-6 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-white"
+            @click="$emit('navigate-to-contact')"
+          >
+            {{ trans("home.biz_cta") }}
           </button>
         </div>
       </div>

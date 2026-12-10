@@ -79,7 +79,6 @@ return [
     'privacy_policy' => 'Datenschutzerklärung',
     'terms_conditions' => 'Allgemeine Geschäftsbedingungen',
     'all_rights_reserved' => 'Alle Rechte vorbehalten.',
-    'made_with_love' => 'Mit ❤️ in Deutschland gemacht',
 
     // Redesign (2026-12)
     'hero_eyebrow' => 'Lokale Geschäfte in ganz Deutschland',
@@ -99,6 +98,8 @@ return [
     'clear_search' => 'Suche und Filter zurücksetzen',
     'no_results_title' => 'Hier ist noch nichts',
     'no_results_text' => 'Versuchen Sie eine andere Stadt oder einen kürzeren Suchbegriff.',
+    'empty_title' => 'Noch keine Geschäfte eingetragen',
+    'empty_text' => 'findemich startet gerade. Sie haben ein Geschäft? Seien Sie einer der Ersten auf der Karte.',
     'biz_eyebrow' => 'Für Unternehmen',
     'biz_title' => 'Bringen Sie Ihr Geschäft auf die Karte.',
     'biz_text' => 'Wir stellen Ihr Unternehmen auf findemich vor und bewerben es mit gezielten Anzeigen auf Facebook und Instagram, zu einem einfachen Preis.',

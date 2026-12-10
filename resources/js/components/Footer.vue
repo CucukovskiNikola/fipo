@@ -36,9 +36,8 @@
     </div>
 
     <div class="border-t border-white/10">
-      <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs md:flex-row md:justify-between md:px-6">
-        <span>© {{ year }} findemich. {{ trans("home.all_rights_reserved") }}</span>
-        <span>{{ trans("home.made_with_love") }}</span>
+      <div class="mx-auto max-w-6xl px-4 py-5 text-xs md:px-6">
+        © {{ year }} findemich. {{ trans("home.all_rights_reserved") }}
       </div>
     </div>
   </footer>

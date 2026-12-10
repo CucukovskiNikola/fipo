@@ -80,7 +80,6 @@ return [
     'privacy_policy' => 'Privacy Policy',
     'terms_conditions' => 'Terms & Conditions',
     'all_rights_reserved' => 'All rights reserved.',
-    'made_with_love' => 'Made with ❤️ in Germany',
 
     // Redesign (2026-12)
     'hero_eyebrow' => 'Local businesses across Germany',
@@ -100,6 +99,8 @@ return [
     'clear_search' => 'Clear search and filters',
     'no_results_title' => 'Nothing here yet',
     'no_results_text' => 'Try another city or a shorter search term.',
+    'empty_title' => 'No businesses listed yet',
+    'empty_text' => 'findemich is just getting started. Own a business? Be one of the first on the map.',
     'biz_eyebrow' => 'For business owners',
     'biz_title' => 'Put your business on the map.',
     'biz_text' => 'We list your business on findemich and promote it with targeted ads on Facebook and Instagram, for one simple fee.',
