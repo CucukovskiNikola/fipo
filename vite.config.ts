@@ -50,13 +50,14 @@ export default defineConfig({
         drop_debugger: true,
       },
     },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          "vendor-maps": ["leaflet"],
-          "vendor-utils": ["@vueuse/core"],
-          "vendor-vue": ["vue", "@inertiajs/vue3"],
-          "vendor-headless": ["@headlessui/vue", "@heroicons/vue"],
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("/leaflet/")) return "vendor-maps";
+          if (id.includes("/@vueuse/")) return "vendor-utils";
+          if (/\/node_modules\/(@vue|vue|@inertiajs)\//.test(id)) return "vendor-vue";
+          if (/\/node_modules\/(@headlessui|@heroicons)\//.test(id)) return "vendor-headless";
         },
       },
     },

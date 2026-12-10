@@ -42,7 +42,7 @@ export function useLibreTranslate() {
   const activeTranslations = new Set<string>();
   
   // Debounce timers
-  const debounceTimers = new Map<string, NodeJS.Timeout>();
+  const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   // Cache configuration
   const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours in milliseconds

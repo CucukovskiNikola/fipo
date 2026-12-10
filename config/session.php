@@ -127,6 +127,13 @@ return [
     |
     */
 
+    /*
+    | Keep PHP serialization (Laravel 13 defaults to json, which would log
+    | everyone out on deploy).
+    */
+
+    'serialization' => 'php',
+
     'cookie' => env(
         'SESSION_COOKIE',
         Str::slug(env('APP_NAME', 'laravel'), '_').'_session'

@@ -26,7 +26,7 @@ import {
   Cookie,
   Mail,
   Phone,
-} from "lucide-vue-next";
+} from "@lucide/vue";
 
 interface Props {
   name: string;

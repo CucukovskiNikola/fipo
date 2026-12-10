@@ -174,7 +174,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { X, MapPin } from "lucide-vue-next";
+import { X, MapPin } from "@lucide/vue";
 import Icon from "@/components/Icon.vue";
 import { useCategories } from "@/composables/useCategories";
 import { useTranslations } from "@/composables/useTranslations";
