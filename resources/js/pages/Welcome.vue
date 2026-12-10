@@ -20,15 +20,16 @@
         @navigate-to-contact="() => changeSection('contact')"
         @navigate-to-about="() => changeSection('whatwedo')"
       />
+      <ContactForm
+        v-else-if="activeSection === 'contact'"
+        :isActive="true"
+      />
+      <WhatWeDo
+        v-else-if="activeSection === 'whatwedo'"
+        :isActive="true"
+        @navigate="changeSection"
+      />
       <div v-else class="px-2 py-6 text-white md:py-10">
-        <ContactForm
-          v-if="activeSection === 'contact'"
-          :isActive="activeSection === 'contact'"
-        />
-        <WhatWeDo
-          v-if="activeSection === 'whatwedo'"
-          :isActive="activeSection === 'whatwedo'"
-        />
         <PrivacyPolicy
           v-if="activeSection === 'privacy'"
           :isActive="activeSection === 'privacy'"

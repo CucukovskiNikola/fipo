@@ -1,264 +1,141 @@
 <template>
-  <transition
-    enter-active-class="transition ease-out duration-500"
-    enter-from-class="opacity-0 scale-95"
-    enter-to-class="opacity-100 scale-100"
-    leave-active-class="transition ease-in duration-300"
-    leave-from-class="opacity-100 scale-100"
-    leave-to-class="opacity-0 scale-95"
-  >
-    <section
-      v-if="isActive"
-      class="liquid-glass text-white max-w-6xl mx-auto rounded-4xl p-8 mt-4 shadow-lg"
-    >
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Contact Information -->
-        <div class="space-y-6">
+  <section v-if="isActive" class="mx-auto max-w-6xl px-4 pb-16 pt-10 md:px-6 md:pb-20 md:pt-16">
+    <div class="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+      <!-- Direct contact -->
+      <div>
+        <p class="mb-4 text-sm font-medium text-street">{{ trans("contact.contact_eyebrow") }}</p>
+        <h1 class="font-display text-[2.9rem] font-bold uppercase leading-[0.92] text-ink md:text-[4.2rem]">
+          {{ trans("contact.contact_title") }}
+        </h1>
+        <p class="mt-5 max-w-md text-lg text-muted-ink">{{ trans("contact.contact_lead") }}</p>
+
+        <dl class="mt-8 divide-y divide-line border-y border-line">
+          <div class="flex items-center justify-between gap-4 py-4">
+            <dt class="text-sm text-muted-ink">{{ trans("common.email") }}</dt>
+            <dd>
+              <a href="mailto:contact@findemich.eu" class="focus-ring rounded font-semibold text-ink underline-offset-4 hover:underline">
+                contact@findemich.eu
+              </a>
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4 py-4">
+            <dt class="text-sm text-muted-ink">{{ trans("contact.phone_number") }}</dt>
+            <dd>
+              <a href="tel:+4915750778415" class="focus-ring rounded font-semibold text-ink underline-offset-4 hover:underline">
+                +49 157 50778415
+              </a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Form -->
+      <div class="rounded-2xl border border-line bg-white p-6 md:p-8">
+        <div v-if="sent" class="py-10 text-center" role="status">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sign">
+            <svg class="h-7 w-7 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 12 5 5 9-10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h2 class="font-display mt-5 text-3xl font-bold uppercase text-ink">{{ trans("contact.sent_title") }}</h2>
+          <p class="mx-auto mt-2 max-w-sm text-muted-ink">{{ trans("contact.message_sent_success") }}</p>
+          <button
+            type="button"
+            class="focus-ring mt-6 rounded-full border-2 border-ink px-6 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
+            @click="startOver"
+          >
+            {{ trans("contact.send_another") }}
+          </button>
+        </div>
+
+        <form v-else novalidate class="space-y-5" @submit.prevent="submitForm">
+          <h2 class="font-display text-2xl font-bold uppercase text-ink">{{ trans("contact.or_write") }}</h2>
+
+          <div v-for="field in textFields" :key="field.id">
+            <label :for="field.id" class="mb-1.5 block text-sm font-medium text-ink">
+              {{ field.label }}
+              <span v-if="!field.required" class="font-normal text-muted-ink">({{ trans("contact.optional") }})</span>
+            </label>
+            <component
+              :is="field.multiline ? 'textarea' : 'input'"
+              :id="field.id"
+              :value="form[field.id]"
+              @input="onInput(field.id, $event)"
+              :type="field.type"
+              :rows="field.multiline ? 5 : undefined"
+              :autocomplete="field.autocomplete"
+              :placeholder="field.placeholder"
+              :aria-invalid="errors[field.id] ? 'true' : undefined"
+              :aria-describedby="errors[field.id] ? `${field.id}-error` : undefined"
+              class="focus-ring w-full rounded-xl border-2 bg-white px-4 py-3 text-ink placeholder:text-muted-ink/70"
+              :class="errors[field.id] ? 'border-red-600' : 'border-line hover:border-muted-ink/50'"
+            />
+            <p v-if="errors[field.id]" :id="`${field.id}-error`" class="mt-1.5 text-sm text-red-700">{{ errors[field.id] }}</p>
+          </div>
+
           <div>
-            <h2 class="text-3xl font-bold mb-4 text-white">
-              {{ trans("contact.get_in_touch") }}
-            </h2>
-            <p class="text-white/50 text-lg leading-relaxed mb-6">
-              {{ trans("contact.contact_description") }}
-            </p>
+            <label for="captcha" class="mb-1.5 block text-sm font-medium text-ink">
+              {{ trans("contact.security_check", { question: captcha.question || "…" }).replace(/\s*\*$/, "") }}
+            </label>
+            <input
+              id="captcha"
+              v-model="captcha.userAnswer"
+              @input="errors.captcha = null"
+              inputmode="numeric"
+              autocomplete="off"
+              :placeholder="trans('contact.captcha_answer_placeholder')"
+              :aria-invalid="errors.captcha ? 'true' : undefined"
+              :aria-describedby="errors.captcha ? 'captcha-error' : undefined"
+              class="focus-ring w-full max-w-64 rounded-xl border-2 bg-white px-4 py-3 text-ink placeholder:text-muted-ink/70"
+              :class="errors.captcha ? 'border-red-600' : 'border-line hover:border-muted-ink/50'"
+            />
+            <p v-if="errors.captcha" id="captcha-error" class="mt-1.5 text-sm text-red-700">{{ errors.captcha }}</p>
           </div>
 
-          <div class="space-y-4">
-            <div class="flex items-center space-x-3">
-              <div
-                class="w-13 h-13 gradient-color rounded-full flex items-center justify-center"
-              >
-                <Icon name="mail" class="h-7 w-7" />
-              </div>
-              <div>
-                <p class="font-semibold text-white">
-                  {{ trans("common.email") }}
-                </p>
-                <p class="text-white/50">contact@findemich.eu</p>
-              </div>
-            </div>
+          <p v-if="errors.general" class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+            {{ errors.general }}
+          </p>
 
-            <div class="flex items-center space-x-3">
-              <div
-                class="w-13 h-13 gradient-color rounded-full flex items-center justify-center"
-              >
-                <Icon name="phone" class="h-7 w-7" />
-              </div>
-              <div>
-                <p class="font-semibold text-white">
-                  {{ trans("contact.phone_number") }}
-                </p>
-                <p class="text-white/50">+49 15750778415</p>
-              </div>
-            </div>
-
-            <!-- <div class="flex items-center space-x-3">
-              <div
-                class="w-13 h-13 gradient-color rounded-full flex items-center justify-center"
-              >
-                <Icon name="map-pin" class="h-7 w-7" />
-              </div>
-              <div>
-                <p class="font-semibold text-white">
-                  {{ trans("business.address") }}
-                </p>
-                <p class="text-white/50">
-                  123 Business St, Suite 100<br />City, State 12345
-                </p>
-              </div>
-            </div> -->
-          </div>
-        </div>
-
-        <!-- Contact Form -->
-        <div class="bg-gray-50 rounded-3xl p-6">
-          <form @submit.prevent="submitForm" class="space-y-6" novalidate>
-            <div class="space-y-4">
-              <div>
-                <label
-                  for="name"
-                  class="block text-sm font-semibold text-[#1a0d05] mb-2"
-                >
-                  {{ trans("contact.full_name") }} *
-                </label>
-                <Input
-                  id="name"
-                  v-model="form.name"
-                  :placeholder="trans('contact.full_name_placeholder')"
-                  class="w-full !rounded-2xl text-[#1a0d05]"
-                  :invalid="!!errors.name"
-                  size="large"
-                />
-                <small v-if="errors.name" class="text-red-500">{{
-                  errors.name
-                }}</small>
-              </div>
-
-              <div>
-                <label
-                  for="email"
-                  class="block text-sm font-semibold text-[#1a0d05] mb-2"
-                >
-                  {{ trans("contact.email_address") }} *
-                </label>
-                <Input
-                  id="email"
-                  v-model="form.email"
-                  type="email"
-                  :placeholder="trans('contact.email_address_placeholder')"
-                  class="w-full !rounded-2xl text-[#1a0d05]"
-                  :invalid="!!errors.email"
-                  size="large"
-                />
-                <small v-if="errors.email" class="text-red-500">{{
-                  errors.email
-                }}</small>
-              </div>
-
-              <div>
-                <label
-                  for="subject"
-                  class="block text-sm font-semibold text-[#1a0d05] mb-2"
-                >
-                  {{ trans("contact.subject") }}
-                </label>
-                <Input
-                  id="subject"
-                  v-model="form.subject"
-                  :placeholder="trans('contact.subject_placeholder')"
-                  class="w-full !rounded-2xl text-[#1a0d05]"
-                  size="large"
-                />
-              </div>
-
-              <div>
-                <label
-                  for="message"
-                  class="block text-sm font-semibold text-[#1a0d05] mb-2"
-                >
-                  {{ trans("contact.message") }} *
-                </label>
-                <Textarea
-                  id="message"
-                  v-model="form.message"
-                  :placeholder="trans('contact.message_placeholder')"
-                  class="w-full !rounded-2xl text-[#1a0d05]"
-                  :invalid="!!errors.message"
-                  rows="4"
-                  auto-resize
-                />
-                <small v-if="errors.message" class="text-red-500">{{
-                  errors.message
-                }}</small>
-              </div>
-
-              <!-- Simple Captcha -->
-              <div>
-                <label class="block text-sm font-semibold text-[#1a0d05] mb-2">
-                  {{
-                    trans("contact.security_check", {
-                      question: captcha.question,
-                    })
-                  }}
-                </label>
-                <Input
-                  v-model="captcha.userAnswer"
-                  :placeholder="trans('contact.captcha_answer_placeholder')"
-                  class="w-full !rounded-2xl text-[#1a0d05]"
-                  :invalid="!!errors.captcha"
-                  size="large"
-                />
-                <small v-if="errors.captcha" class="text-red-500">{{
-                  errors.captcha
-                }}</small>
-              </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-4">
-              <Button
-                type="submit"
-                :disabled="isSubmitting"
-                class="flex-1 !rounded-3xl"
-                size="normal"
-                variant="gradient"
-                :loading="isSubmitting"
-              >
-                <i class="pi pi-send mr-2"></i>
-                {{ isSubmitting ? "Senden..." : trans("contact.send_message") }}
-              </Button>
-
-              <Button
-                type="button"
-                @click="resetForm"
-                severity="secondary"
-                variant="default"
-                class="!rounded-3xl"
-                size="normal"
-                :style="{ borderColor: '#1a0d05', color: '#1a0d05' }"
-              >
-                <i class="pi pi-refresh mr-2"></i>
-                {{ trans("common.reset") }}
-              </Button>
-            </div>
-          </form>
-        </div>
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="focus-ring w-full rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-60"
+          >
+            {{ isSubmitting ? trans("contact.sending") : trans("contact.send_message") }}
+          </button>
+        </form>
       </div>
-
-      <!-- Success Message -->
-      <div
-        v-if="showSuccessMessage"
-        class="mt-6 p-4 bg-green-50 border border-green-200 text-green-800 rounded-4xl"
-      >
-        <div class="flex items-center">
-          <i class="pi pi-check-circle mr-2 text-green-600"></i>
-          {{ trans("contact.message_sent_success") }}
-        </div>
-      </div>
-    </section>
-  </transition>
+    </div>
+  </section>
 </template>
 
 <script setup>
-import { reactive, ref, onMounted } from "vue";
-import Textarea from "./ui/textarea/Textarea.vue";
-import Button from "./ui/button/Button.vue";
-import Input from "./ui/input/Input.vue";
+import { computed, reactive, ref, onMounted } from "vue";
 import { useTranslations } from "@/composables/useTranslations";
-import Icon from "./Icon.vue";
 
-const props = defineProps({
+defineProps({
   isActive: Boolean,
 });
 
-const form = reactive({
-  name: "",
-  email: "",
-  subject: "",
-  message: "",
-});
-
-const errors = reactive({
-  name: null,
-  email: null,
-  message: null,
-  captcha: null,
-});
-
-const captcha = reactive({
-  question: "",
-  userAnswer: "",
-});
-
-const isSubmitting = ref(false);
-const showSuccessMessage = ref(false);
 const { trans } = useTranslations();
 
-// Fetch captcha from backend
+const form = reactive({ name: "", email: "", subject: "", message: "" });
+const errors = reactive({ name: null, email: null, message: null, captcha: null, general: null });
+const captcha = reactive({ question: "", userAnswer: "" });
+const isSubmitting = ref(false);
+const sent = ref(false);
+
+const textFields = computed(() => [
+  { id: "name", label: trans("contact.full_name"), required: true, type: "text", autocomplete: "name", placeholder: trans("contact.full_name_placeholder") },
+  { id: "email", label: trans("contact.email_address"), required: true, type: "email", autocomplete: "email", placeholder: trans("contact.email_address_placeholder") },
+  { id: "subject", label: trans("contact.subject"), required: false, type: "text", autocomplete: "off", placeholder: trans("contact.subject_placeholder") },
+  { id: "message", label: trans("contact.message"), required: true, multiline: true, placeholder: trans("contact.message_placeholder") },
+]);
+
 async function fetchCaptcha() {
   try {
     const response = await fetch("/api/contact/captcha");
     const data = await response.json();
-
     captcha.question = data.question;
     captcha.userAnswer = "";
   } catch (error) {
@@ -266,54 +143,38 @@ async function fetchCaptcha() {
   }
 }
 
-function validateEmail(email) {
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return re.test(email);
-}
+const onInput = (key, event) => {
+  form[key] = event.target.value;
+  errors[key] = null;
+};
+
+const clearErrors = () => Object.keys(errors).forEach((key) => (errors[key] = null));
 
 function validateForm() {
-  // Reset errors
-  Object.keys(errors).forEach((key) => (errors[key] = null));
+  clearErrors();
+  const name = form.name.trim();
+  const email = form.email.trim();
+  const message = form.message.trim();
 
-  let valid = true;
+  if (!name) errors.name = trans("contact.required_field");
+  else if (name.length < 2) errors.name = trans("contact.name_too_short");
 
-  if (!form.name.trim()) {
-    errors.name = "Vollständiger Name ist erforderlich";
-    valid = false;
-  } else if (form.name.trim().length < 2) {
-    errors.name = "Name muss mindestens 2 Zeichen lang sein";
-    valid = false;
-  }
+  if (!email) errors.email = trans("contact.required_field");
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = trans("contact.invalid_email");
 
-  if (!form.email.trim()) {
-    errors.email = "E-Mail-Adresse ist erforderlich";
-    valid = false;
-  } else if (!validateEmail(form.email)) {
-    errors.email = "Bitte geben Sie eine gültige E-Mail-Adresse ein";
-    valid = false;
-  }
+  if (!message) errors.message = trans("contact.required_field");
+  else if (message.length < 10) errors.message = trans("contact.message_too_short");
 
-  if (!form.message.trim()) {
-    errors.message = "Nachricht ist erforderlich";
-    valid = false;
-  } else if (form.message.trim().length < 10) {
-    errors.message = "Nachricht muss mindestens 10 Zeichen lang sein";
-    valid = false;
-  }
+  if (!captcha.userAnswer.trim()) errors.captcha = trans("contact.captcha_required");
 
-  if (!captcha.userAnswer.trim()) {
-    errors.captcha = "Bitte lösen Sie das Rechenproblem";
-    valid = false;
-  }
-
-  return valid;
+  const firstInvalid = ["name", "email", "message", "captcha"].find((k) => errors[k]);
+  if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+  return !firstInvalid;
 }
 
 async function submitForm() {
   if (!validateForm()) return;
-
   isSubmitting.value = true;
-  showSuccessMessage.value = false;
 
   try {
     const response = await fetch("/api/contact", {
@@ -321,10 +182,7 @@ async function submitForm() {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        "X-CSRF-TOKEN":
-          document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute("content") || "",
+        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "",
       },
       body: JSON.stringify({
         name: form.name,
@@ -334,59 +192,35 @@ async function submitForm() {
         captcha_answer: captcha.userAnswer,
       }),
     });
-
     const data = await response.json();
 
     if (response.ok && data.success) {
-      showSuccessMessage.value = true;
-      resetForm();
-
-      // Hide success message after 5 seconds
-      setTimeout(() => {
-        showSuccessMessage.value = false;
-      }, 5000);
+      sent.value = true;
+      return;
+    }
+    if (data.errors) {
+      for (const [field, messages] of Object.entries(data.errors)) {
+        const key = field === "captcha_answer" ? "captcha" : field;
+        errors[key in errors ? key : "general"] = messages[0];
+      }
+      if (data.errors.captcha_answer) await fetchCaptcha();
     } else {
-      // Handle validation errors
-      if (data.errors) {
-        Object.keys(data.errors).forEach((field) => {
-          if (field === "captcha_answer") {
-            errors.captcha = data.errors[field][0];
-          } else {
-            errors[field] = data.errors[field][0];
-          }
-        });
-      } else {
-        // Show generic error message
-        errors.message =
-          data.message ||
-          "Beim Senden Ihrer Nachricht ist ein Fehler aufgetreten.";
-      }
-
-      // Generate new captcha if there was a captcha error
-      if (data.errors?.captcha_answer) {
-        await fetchCaptcha();
-      }
+      errors.general = data.message || trans("contact.message_error");
     }
   } catch (error) {
     console.error("Contact form submission error:", error);
-    errors.message =
-      "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.";
+    errors.general = trans("contact.network_error");
   } finally {
     isSubmitting.value = false;
   }
 }
 
-function resetForm() {
-  form.name = "";
-  form.email = "";
-  form.subject = "";
-  form.message = "";
-  Object.keys(errors).forEach((key) => (errors[key] = null));
+function startOver() {
+  form.name = form.email = form.subject = form.message = "";
+  clearErrors();
+  sent.value = false;
   fetchCaptcha();
 }
 
-// Initialize captcha when component mounts
-onMounted(() => {
-  fetchCaptcha();
-});
+onMounted(fetchCaptcha);
 </script>
